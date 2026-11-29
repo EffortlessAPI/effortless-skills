@@ -88,10 +88,15 @@ browser -> app/ (pages) -> /api/... -> server/ (the project's API) -> Postgres
   builds Dev's database from the rulebook and shows the rules and the data:
   the app never calls it, and a published stage has none. Never say a thing
   is done by "the platform" or "the platform's server".
-- **The rulebook stays the source.** In Dev a change the app makes goes to the
-  database and is noted beside the rulebook like an edit made in the editor;
-  Save folds it into the rulebook, and every rebuild starts from the rulebook.
-  In a published stage a write is the stage's own data.
+- **The rulebook is the platform's; the app's own state is the app's.** The
+  rulebook file is what the platform builds from: the app's version 1 (rules
+  and starting rows), changed by a rule edit or an explicit "make this the
+  starting point" (Save in the preview or the editor). What the app does while
+  people use it (saved work, drafts, versions 2 and up, settings) is rows of
+  its own database, in a table the rulebook declares. Dev's database is rebuilt
+  from the rulebook on every build (a scratch copy); a stage's persists. Never
+  make the app write its rulebook file, or any file the build reads, as part
+  of normal use: the platform rebuilds from it mid-task whenever it changes.
 - **`server/api/` is installed, never edited** (not in git): in Dev the server
   takes it from the editor at every start and rebuild; a release carries its
   own build. What a table answers changes in the rulebook.

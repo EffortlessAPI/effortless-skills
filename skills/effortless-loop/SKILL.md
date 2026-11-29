@@ -101,6 +101,11 @@ Each of these "works" in the moment and then quietly costs you later. Knowing
 - **Adding columns/fields directly in SQL or C#** — same mechanic. Changes that originate in the hub survive every build; changes in generated files don't.
 - **Reasoning from a stale build** — if you've changed the hub since the last `effortless build`, the generated code on disk is out of date. Rebuild before drawing conclusions from it.
 - **Skipping the build and editing generated SQL "just this once."** There is no "just this once." The next `effortless build` erases it and the bug returns. The "just this once" framing is itself the tell — if it sounds reasonable, you've already taken the wrong turn. Always go around the loop.
+- **Letting the running app write the hub.** The rulebook is the platform's input (the app's version 1); a Save,
+  draft or "version 2" a person makes in the app is the app's own state and belongs in rows of its database, in a
+  table the rulebook declares. An app that writes `effortless-rulebook.json` as part of normal use turns every
+  click into a rebuild of the platform under the app that is running. The hub changes by a turn of the loop, or by
+  an explicit "make this the starting point".
 - **Editing an output spoke as if it were the source** — Postgres SQL, Go, Python, OWL, XLSX are *outputs*. The hub is `effortless-rulebook.json`. Edits to outputs are ephemeral by design.
 
 ## See also

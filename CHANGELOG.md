@@ -8,6 +8,11 @@ release section is an ISO date.
 ## [Unreleased]
 
 ### Changed
+- **The rulebook is the platform's; the running app's state is the app's** (owner, 2026-11-29) — `effortless-app`,
+  `effortless-loop` and `effortless-rulebook-editor` now say: the rulebook file is the app's version 1, changed by a
+  rule edit or an explicit "make this the starting point"; an app's saved work, drafts and versions are rows of its
+  own database (Dev's is rebuilt from the rulebook, a stage's persists); an app never writes its rulebook file as part
+  of normal use, because the platform rebuilds from it mid-task.
 - **Slow views: what rulebook-to-postgres does by itself, and the cache you can ask for** (owner, 2026-11-26) —
   `effortless-diagnostics`, `effortless-sql` and the orchestrator now say that `optimize_reads` rewrites slow
   `calc_*` bodies by default (never a view), and that `-p memo_fields=Table.Field` keeps a field in an

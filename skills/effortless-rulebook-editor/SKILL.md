@@ -311,9 +311,12 @@ until written back to `effortless-rulebook.json`:
 
 Because writes reach the rulebook, they are still rulebook-first — see
 `effortless-workflow`. An edit an APP makes through the project's own server
-in Dev lands in the same log, so Save folds it into the rulebook too; the
-database is rebuilt from the rulebook, never the other way. In a published
-stage nothing is logged: a write is the stage's own data. Structural changes (new formulas, DAG edits) are usually
+in Dev lands in the same log, but it reaches the rulebook only when a person
+chooses Save ("make this the starting point"); the database is rebuilt from
+the rulebook, never the other way. Save is a person's choice, never something
+an app calls as part of normal use: the rulebook is the app's version 1, and
+an app's own saved work, drafts and versions are rows of its database. In a
+published stage nothing is logged: a write is the stage's own data. Structural changes (new formulas, DAG edits) are usually
 still clearest hand-edited in the JSON.
 
 ## Troubleshooting
