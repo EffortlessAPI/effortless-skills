@@ -253,8 +253,11 @@ The flow:
    `sha256(salt + n) == challenge`; send base64 of the JSON
    `{salt, number: n, challenge, signature}`. Under a second; each
    answer works once and expires in 10 minutes. Without it the server
-   answers `400 {"error":"captcha_failed"}`. Only self-auth has this;
-   a tenant's own `/api/tenants/{id}/send-code` (the app's users) does not.
+   answers `400 {"error":"captcha_failed"}`. A tenant's own
+   `/api/tenants/{id}/send-code` (the app's users) does not need it, unless
+   the operator listed that tenant in `MAGIC_LINK_CAPTCHA_TENANT_IDS`: then
+   the app's backend passes the browser's solved puzzle as `captcha_token`
+   (same `GET /auth/challenge`), and its own sends carry the service key.
 2. Claude tells the user "I sent a code to <email> — paste it back."
 3. User pastes the 6-digit code.
 4. Claude POSTs `/auth/verify-code` and stores the returned token
