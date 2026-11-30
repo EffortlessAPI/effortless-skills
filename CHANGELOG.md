@@ -8,6 +8,11 @@ release section is an ISO date.
 ## [Unreleased]
 
 ### Changed
+- **Open sign-up needs Cloudflare Turnstile too** (2026-11-30) — `effortless-magic-links`: the proof-of-work puzzle was
+  solved by the script within two hours. A tenant gets its own Turnstile key for its domains
+  (`POST /api/tenants/{id}/turnstile`), the page sends `turnstile_token`, magic links checks it (falling back to the
+  puzzle only when it cannot reach Cloudflare). Apps that know their people send those codes as trusted
+  (`X-Tenant-Api-Key`) and check only new addresses; no code to a new address from a Tor exit.
 - **Every sign-in page solves the magic-links puzzle before asking for a code** (2026-11-30) — `effortless-magic-links`:
   a tenant made since 2026-11-30 has `requires_captcha` on, so send-code needs the page's solved proof-of-work
   puzzle (`GET /api/tenants/{id}/challenge`, `captcha_token`); the server proxy passes the challenge and the answer

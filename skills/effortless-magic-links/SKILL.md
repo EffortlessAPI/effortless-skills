@@ -214,7 +214,8 @@ MAGICLINK = https://magiclink.effortlessapi.com
 | `GET`  | `/api/tenants/{id}` | open | Public info: `{tenant_id, public_key_pem, from_email, jwt_expires_in_seconds, display_name?, brand_color?, gradient_to?, email_label?, reply_to?}`. `smtp_config` is never returned, so this cannot confirm the SMTP settings: send a code and check the received mail. |
 | `PATCH`| `/api/tenants/{id}` | self-auth + ownership | Update any of: `from_email`, `jwt_expires_in_seconds`, `display_name`, `email_label`, `email_subject_template`, `brand_color`, `gradient_to`, `reply_to`, `smtp_config`, `login_url`, `requires_captcha`. Send only the fields you want to change; omitted fields are left as-is. Send `null` to clear a field. |
 | `DELETE`| `/api/tenants/{id}` | self-auth + ownership | Remove tenant. |
-| `GET`  | `/api/tenants/{id}/challenge` | open (CORS) | A proof-of-work puzzle for the next send-code: `{challenge, maxnumber, salt, signature}`. |
+| `GET`  | `/api/tenants/{id}/challenge` | open (CORS) | A proof-of-work puzzle for the next send-code: `{challenge, maxnumber, salt, signature}`, plus `turnstile_sitekey` while the tenant requires Turnstile. |
+| `POST` | `/api/tenants/{id}/turnstile` | self-auth + ownership | `{domains, required?}`: make or change the tenant's own Cloudflare Turnstile key for its sign-in domains (see "The puzzle is not enough"). |
 | `POST` | `/api/tenants/{id}/send-code` | open + `captcha_token` | `{email, captcha_token, additional_claims?}` → `{ok:true}`. Without a solved puzzle (tenant `requires_captcha`, the default since 2026-11-30): `400 captcha_failed`. Your server's own sends (an invitation it decided on) send `X-Tenant-Api-Key` instead. |
 | `POST` | `/api/tenants/{id}/verify-code` | open | `{email, code, additional_claims?}` → `{ok, jwt, expires_in}`. |
 | `POST` | `/api/tenants/{id}/verify-link` | open | `{email, token}` → `{ok, jwt, expires_in}`. The Sign in button's `?ml=` token (Step 3b). |
@@ -527,6 +528,41 @@ answer, one send, 10 minutes.
   address is one of the app's people before calling send-code, and answer
   `{ok:true}` either way (the effortless-magic-links seed does this).
 
+#### The puzzle is not enough: Cloudflare Turnstile (every app with open sign-up)
+
+The script solved the puzzle within two hours (2026-11-29) and kept mailing a
+stranger every hour or so. A public sign-UP (any address may ask for a code)
+also needs **Cloudflare Turnstile**, which magic links checks per tenant:
+
+1. **Give the tenant its own Turnstile key**, for the domains its sign-in page
+   runs on: `POST {MAGICLINK}/api/tenants/{id}/turnstile` with
+   `{"domains": ["app.example.com"]}` (self-auth Bearer, as for PATCH). The
+   tenant view then has `turnstile_sitekey` (public); the secret stays in
+   magic links.
+2. **The page shows Turnstile and sends its token.** The tenant's challenge
+   (`GET /api/tenants/{id}/challenge`) carries `turnstile_sitekey` once it is
+   required. Load `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`,
+   `turnstile.render(box, { sitekey, appearance: 'interaction-only', callback })`
+   (invisible unless Cloudflare asks for a click), and send the token as
+   `turnstile_token` beside `captcha_token`. If Turnstile cannot load, send
+   without it: magic links, not the page, decides what that means. A proxy
+   passes `turnstile_token` through like `captcha_token`.
+3. **Then switch it on**: the same call with `"required": true` (or PATCH
+   `requires_turnstile`). Page first, switch second, or sign-in stops.
+
+How magic links decides: a valid token **for the tenant's own domains**
+passes; none or a bad one is `400 turnstile_failed`; only magic links' own
+call to Cloudflare can decide Cloudflare is down, and then the send goes on
+the puzzle alone. A trusted send (service key, `X-Tenant-Api-Key`) needs none.
+
+**Known people as trusted sends.** Strangers are the target, so an app that
+knows its people can send THEIR codes with `X-Tenant-Api-Key` (no puzzle, no
+Turnstile: a CLI, a server-side relay and old pages keep working) and send only
+new addresses with the page's tokens. www.effortlessapi.com does this, and
+also gives no code to a new address asking from a Tor exit
+(`https://check.torproject.org/torbulkexitlist`). Answer `{ok:true}` in every
+case, so the answer never says who has an account.
+
 **The code screen must match what the app does with an unknown email.**
 magic-links mails any valid address; who gets an account is the app's choice.
 
@@ -678,6 +714,9 @@ references a column that no longer exists.
   send means the page did not send `captcha_token` (or the proxy dropped
   it). Do not "fix" it by turning `requires_captcha` off or by solving the
   puzzle on the server: wire Step 3's `captcha()` into the page.
+- **`400 turnstile_failed`.** The page sent no Turnstile token, a token for
+  another domain, or the proxy dropped `turnstile_token`. Check the tenant's
+  Turnstile domains include the page's host; never turn it off to "fix" it.
 - **Hand-decoding JWTs without verifying the signature.** Always RS256-verify
   against the saved `public_key_pem`. `atob(jwt.split('.')[1])` is a debug
   tool, not auth.
