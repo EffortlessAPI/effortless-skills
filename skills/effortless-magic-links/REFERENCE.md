@@ -229,7 +229,7 @@ honored on the next request (auth.set_jwt rejects them).
 | Look up a tenant's public key | `GET {MAGICLINK}/api/tenants/{id}` |
 | Update tenant settings | `PATCH {MAGICLINK}/api/tenants/{id}` |
 | Delete a tenant | `DELETE {MAGICLINK}/api/tenants/{id}` |
-| Issue an end-user JWT | `POST {MAGICLINK}/api/tenants/{id}/send-code` then `/verify-code` |
+| Issue an end-user JWT | `GET {MAGICLINK}/api/tenants/{id}/challenge` (the page solves it, SKILL.md Step 3), `POST {MAGICLINK}/api/tenants/{id}/send-code` with `captcha_token`, then `/verify-code` |
 | Refresh an end-user JWT | `POST {MAGICLINK}/api/tenants/{id}/refresh` |
 
 ## When to use the bases-specific skill instead

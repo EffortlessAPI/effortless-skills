@@ -152,11 +152,15 @@ Run this checklist top-to-bottom:
    Existing project that already hard-codes them → keep the same shape so
    you don't churn the diff.
 
-3. **Wire (or fix) the server-side proxy + verifier.** Two routes —
-   `POST /api/auth/request-code` → upstream `/api/tenants/<id>/send-code`,
-   and `POST /api/auth/verify-code` → upstream
+3. **Wire (or fix) the server-side proxy + verifier.** Three routes —
+   `GET /api/auth/challenge` → upstream `/api/tenants/<id>/challenge`,
+   `POST /api/auth/request-code` → upstream `/api/tenants/<id>/send-code`
+   (passing the page's `captcha_token` through), and
+   `POST /api/auth/verify-code` → upstream
    `/api/tenants/<id>/verify-code` (note: upstream takes `code`, not
-   `token`). Verify the returned JWT locally with RS256 against
+   `token`). Every sign-in page solves the puzzle first: see "The sign-in
+   puzzle" below. Never skip it, never solve it on the server for the
+   caller. Verify the returned JWT locally with RS256 against
    `public_key_pem`, with `tenant_id` claim pinned to your tenant.
 4. **Wire (or check) the login UI** — two-step email → code, JWT stored
    in `localStorage` and sent as `Authorization: Bearer` on subsequent
@@ -208,9 +212,10 @@ MAGICLINK = https://magiclink.effortlessapi.com
 | `POST` | `/auth/verify-code` | open | Self-auth: verify → JWT used to create tenants. |
 | `POST` | `/api/tenants` | self-auth Bearer | Mint a tenant. Server generates keypair. Returns `{tenant_id, public_key_pem}`. |
 | `GET`  | `/api/tenants/{id}` | open | Public info: `{tenant_id, public_key_pem, from_email, jwt_expires_in_seconds, display_name?, brand_color?, gradient_to?, email_label?, reply_to?}`. `smtp_config` is never returned, so this cannot confirm the SMTP settings: send a code and check the received mail. |
-| `PATCH`| `/api/tenants/{id}` | self-auth + ownership | Update any of: `from_email`, `jwt_expires_in_seconds`, `display_name`, `email_label`, `email_subject_template`, `brand_color`, `gradient_to`, `reply_to`, `smtp_config`, `login_url`. Send only the fields you want to change; omitted fields are left as-is. Send `null` to clear a field. |
+| `PATCH`| `/api/tenants/{id}` | self-auth + ownership | Update any of: `from_email`, `jwt_expires_in_seconds`, `display_name`, `email_label`, `email_subject_template`, `brand_color`, `gradient_to`, `reply_to`, `smtp_config`, `login_url`, `requires_captcha`. Send only the fields you want to change; omitted fields are left as-is. Send `null` to clear a field. |
 | `DELETE`| `/api/tenants/{id}` | self-auth + ownership | Remove tenant. |
-| `POST` | `/api/tenants/{id}/send-code` | open | `{email, additional_claims?}` → `{ok:true}`. |
+| `GET`  | `/api/tenants/{id}/challenge` | open (CORS) | A proof-of-work puzzle for the next send-code: `{challenge, maxnumber, salt, signature}`. |
+| `POST` | `/api/tenants/{id}/send-code` | open + `captcha_token` | `{email, captcha_token, additional_claims?}` → `{ok:true}`. Without a solved puzzle (tenant `requires_captcha`, the default since 2026-11-30): `400 captcha_failed`. Your server's own sends (an invitation it decided on) send `X-Tenant-Api-Key` instead. |
 | `POST` | `/api/tenants/{id}/verify-code` | open | `{email, code, additional_claims?}` → `{ok, jwt, expires_in}`. |
 | `POST` | `/api/tenants/{id}/verify-link` | open | `{email, token}` → `{ok, jwt, expires_in}`. The Sign in button's `?ml=` token (Step 3b). |
 | `POST` | `/api/tenants/{id}/test-link` | self-auth + ownership | Emails the owner a sign-in link to `login_url`; it switches the button on (Step 3b). |
@@ -311,6 +316,11 @@ TENANT=$(curl -sS "$MAGICLINK/api/tenants" \
 TENANT_ID=$(echo "$TENANT" | jq -r .tenant_id)
 PUBLIC_KEY=$(echo "$TENANT" | jq -r .public_key_pem)
 ```
+
+A new tenant has **`requires_captcha: true`** (since 2026-11-30): every
+send-code needs the page's solved puzzle (Step 3). Leave it on. Pass
+`"requires_captcha": false` only for a tenant no public page sends from (a
+CI or deploy base whose codes go to its own developer).
 
 Persist `TENANT_ID` and `PUBLIC_KEY` in the project (config/env vars). The
 `public_key_pem` is also fetchable any time from `GET /api/tenants/{id}`,
@@ -449,11 +459,24 @@ For Python / FastAPI flavor, see [REFERENCE.md → Python middleware](REFERENCE.
 ### Step 3 — build the two-step login UI
 
 ```js
+// 0. The sign-in puzzle (see "The sign-in puzzle" below): well under a second.
+const captcha = async () => {
+  const c = await fetch(`${MAGICLINK}/api/tenants/${TENANT_ID}/challenge`).then(r => r.json());
+  const enc = new TextEncoder();
+  const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+  for (let n = 0; n <= c.maxnumber; n++) {
+    if (hex(await crypto.subtle.digest('SHA-256', enc.encode(c.salt + n))) === c.challenge) {
+      return btoa(JSON.stringify({ salt: c.salt, number: n, challenge: c.challenge, signature: c.signature }));
+    }
+  }
+  return null;
+};
+
 // 1. Email step
 await fetch(`${MAGICLINK}/api/tenants/${TENANT_ID}/send-code`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email }),
+  body: JSON.stringify({ email, captcha_token: await captcha() }),
 });
 
 // 2. Code step — optionally enrich with app-side claims
@@ -473,6 +496,36 @@ localStorage.setItem('jwt', jwt);
 ```
 
 All subsequent API calls send `Authorization: Bearer ${jwt}`.
+
+With a server proxy (the usual shape), the page calls YOUR routes instead:
+`GET /api/auth/challenge` (the server fetches the tenant's challenge and
+returns it as is) and `POST /api/auth/request-code {email, captcha_token}`
+(the server passes `captcha_token` to send-code and answers a
+`captcha_failed` as a 400 the page can show: "try again").
+
+#### The sign-in puzzle (every app, since 2026-11-30)
+
+A sign-in form is public. On 2026-11-28 a script posted straight to
+www.effortlessapi.com's request-code route through Tor, one address at a
+time, and our tenant emailed sign-in codes to strangers. A send your server
+relays reaches magic-links from your server's IP, so no per-IP limit ever
+sees the bot behind it. The fix is a proof-of-work puzzle only a page that
+ran its script can answer: `GET /api/tenants/{id}/challenge`, find `n` in
+`0..maxnumber` with `sha256(salt + n) == challenge`, send
+`base64(JSON {salt, number, challenge, signature})` as `captcha_token`. One
+answer, one send, 10 minutes.
+
+- **The page solves it, every time.** Never solve it on your server for a
+  public request: that hands the bot the answer.
+- **Your server's own sends** (an invitation, a resend it decided on) send
+  the tenant's API key as `X-Tenant-Api-Key` and need no puzzle. Never
+  attach it to a send a public request asked for.
+- **An app made before 2026-11-30** (its tenant has `requires_captcha: false`):
+  add the puzzle to its page and proxy, deploy that, THEN `PATCH`
+  `{"requires_captcha": true}`. In the other order its sign-in stops.
+- **Also do not mail strangers when the app has no sign-up**: check the
+  address is one of the app's people before calling send-code, and answer
+  `{ok:true}` either way (the effortless-magic-links seed does this).
 
 **The code screen must match what the app does with an unknown email.**
 magic-links mails any valid address; who gets an account is the app's choice.
@@ -621,6 +674,10 @@ references a column that no longer exists.
 
 ## Common mistakes
 
+- **A sign-in page without the puzzle.** `400 captcha_failed` on every
+  send means the page did not send `captcha_token` (or the proxy dropped
+  it). Do not "fix" it by turning `requires_captcha` off or by solving the
+  puzzle on the server: wire Step 3's `captcha()` into the page.
 - **Hand-decoding JWTs without verifying the signature.** Always RS256-verify
   against the saved `public_key_pem`. `atob(jwt.split('.')[1])` is a debug
   tool, not auth.

@@ -8,6 +8,12 @@ release section is an ISO date.
 ## [Unreleased]
 
 ### Changed
+- **Every sign-in page solves the magic-links puzzle before asking for a code** (2026-11-30) — `effortless-magic-links`:
+  a tenant made since 2026-11-30 has `requires_captcha` on, so send-code needs the page's solved proof-of-work
+  puzzle (`GET /api/tenants/{id}/challenge`, `captcha_token`); the server proxy passes the challenge and the answer
+  through and never solves it itself; its own sends use `X-Tenant-Api-Key`. An older app adds the puzzle first, then
+  PATCHes `requires_captcha: true`. (Scripted sends through Tor mailed codes to strangers through
+  www.effortlessapi.com's sign-in on 2026-11-28.)
 - **The rulebook is the platform's; the running app's state is the app's** (owner, 2026-11-29) — `effortless-app`,
   `effortless-loop` and `effortless-rulebook-editor` now say: the rulebook file is the app's version 1, changed by a
   rule edit or an explicit "make this the starting point"; an app's saved work, drafts and versions are rows of its
