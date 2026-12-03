@@ -184,8 +184,11 @@ proper noun or acronym before calling it final.
 
 1. Read the subject (usually `../effortless-rulebooks/rulebook-examples|toy-rulebooks/<domain>/`:
    its `CLAUDE.md`, rulebook, README). Find the ONE idea and write it as one sentence.
-2. Create the folder WITH `effortless-rulebook.json` + `effortless.json` in the same step
-   (never a planning doc alone). Every Scene row carries `Storyboard`; `Clips.Scene` is the
+2. Make the video with `node server/new-video.mjs <series> <video> "<Title>" ["<logline>"]` (in the
+   effortless-videos checkout): it writes the video's catalog row in prod FIRST, then the folder with a
+   skeleton `effortless-rulebook.json` + `effortless.json` (never a planning doc alone, and NEVER a
+   hand-made `mkdir`: a video with no prod row is not real and every write to it is refused).
+   Then fill in the rulebook. Every Scene row carries `Storyboard`; `Clips.Scene` is the
    compound key `<Storyboard> / NN - <Title>`. `effortless build`, confirm it lists.
 3. Ask the owner every blocking question ONCE, up front (length, names, real vs replica, VO
    spend), then work unattended. Commit often.
@@ -209,9 +212,12 @@ releases: there is no local copy to keep in step. The repo's CLAUDE.md, "ONE cat
 - Read and write through `server/catalog-dag.mjs` (`catalogModel`, `insertRow`, `patchRow`):
   a house process is on prod by default. Never write rows into the rulebook file
   (`node --test server/catalog-integrity.test.mjs` fails if one appears).
-- A folder made by hand is not in the catalog until it is adopted: the portal's banner
-  ("Add them to the catalog") or `POST /api/catalog/reconcile`. The app's own **+ Video**
-  writes the row itself. Confirm the video shows in the portal before calling it done.
+- A folder made by hand is not in the catalog and **cannot be changed until it is adopted**
+  (the server answers 409 `video-not-in-catalog`; render, voice-over and thumbnail CLIs stop):
+  `node server/adopt-video.mjs <series>/<video>` (`--check` lists them), or the portal's banner
+  ("Add them to the catalog"). `new-video.mjs` and the app's **+ Video** write the row first.
+  Confirm the video shows in the portal before calling it done (owner, 2026-12-03: "New video =
+  new row in production. Always.").
 - Adding and updating video rows in prod is part of video work and needs no extra yes
   (owner, 2026-10-31). **Deleting anything from prod always does.**
 - **Never load the generated `05-insert-data.sql` into prod without diffing first.** Its
