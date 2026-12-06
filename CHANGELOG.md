@@ -8,6 +8,12 @@ release section is an ISO date.
 ## [Unreleased]
 
 ### Changed
+- **The F of SDLAF is a side-effect-free function, under whatever name its host gives it** (owner, 2026-12-06) —
+  `effortless-cmcc` named F "Functions" in its axiom and "Formulas" in its table of the five. It now says Functions
+  (side-effect-free) throughout, and says why there is no one official name: a formula in Excel, a calculated field
+  in Airtable and in a rulebook, a lambda in AWS or mathematics are all the same F, and the conjecture is agnostic
+  about the host. `effortless-orchestrator`, `effortless-init`, `effortless-setup-postgres` and
+  `effortless-xlsx-to-rulebook` name the five the same way.
 - **Open sign-up needs Cloudflare Turnstile too** (2026-11-30) — `effortless-magic-links`: the proof-of-work puzzle was
   solved by the script within two hours. A tenant gets its own Turnstile key for its domains
   (`POST /api/tenants/{id}/turnstile`), the page sends `turnstile_token`, magic links checks it (falling back to the

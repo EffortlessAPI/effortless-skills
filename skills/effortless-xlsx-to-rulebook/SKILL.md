@@ -80,8 +80,8 @@ with `"alice@x.com; bob@x.com"`, a `Metadata` column holding a hand-typed
 JSON blob (`{"color":"red","priority":2}`), or a consistently-shaped
 mini-record packed into a delimited string. Excel has no opinion on this —
 it's just text in a cell. A rulebook does: **SDLAF has no "opaque blob"
-primitive.** Schema, Data, Lookups, Aggregations, and Formulas are the whole
-vocabulary, and every one of them presupposes the thing being modeled is
+primitive.** Schema, Data, Lookups, Aggregations, and side-effect-free Functions
+(what a spreadsheet calls formulas) are the whole vocabulary, and every one of them presupposes the thing being modeled is
 already a named field or a named table — not a string a downstream reader
 has to re-parse to find the facts hiding inside it. See `effortless-cmcc` for
 why: an unparsed delimited list or embedded JSON blob is exactly the kind of

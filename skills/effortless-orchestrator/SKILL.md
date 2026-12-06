@@ -23,7 +23,7 @@ audience: customer
 
 > **Load-bearing axiom #2: CMCC holds — operate from inside the conjecture.**
 > Any sufficiently crisp conceptual world decomposes into a DAG of first-class
-> semantic units (**S/D/L/A/F**: Schema, Data, Lookups, Aggregations, Functions)
+> semantic units (**S/D/L/A/F**: Schema, Data, Lookups, Aggregations, side-effect-free Functions)
 > such that each inference remains locally simple, globally composable, temporally
 > trackable, and implementation-agnostic. This is the working assumption for the
 > entire skill set, not a hypothesis to be re-litigated each turn. See
@@ -102,7 +102,7 @@ is to trace back to the rulebook entry that produced it and fix it there;
 patching the artifact directly is at best temporary.
 
 When a request feels like "write some imperative business logic," the first
-move is to ask whether it's actually a Lookup, Aggregation, or Formula in
+move is to ask whether it's actually a Lookup, Aggregation, or Function in
 disguise (usually: yes — see `effortless-cmcc`). If that genuinely doesn't fit,
 an `ERBCustomizations` row is the right escape hatch — with a short comment
 explaining why the rulebook can't express the rule.

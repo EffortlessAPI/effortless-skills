@@ -11,7 +11,7 @@ audience: customer
 
 # CMCC — The Conceptual Model Completeness Conjecture
 
-> **Load-bearing axiom (operational form):** Any sufficiently crisp conceptual world decomposes into a DAG of first-class semantic units — **Schema, Data, Lookups, Aggregations, Functions** — such that each inference remains *locally simple, globally composable, temporally trackable, and implementation-agnostic*.
+> **Load-bearing axiom (operational form):** Any sufficiently crisp conceptual world decomposes into a DAG of first-class semantic units — **Schema, Data, Lookups, Aggregations, and side-effect-free Functions** — such that each inference remains *locally simple, globally composable, temporally trackable, and implementation-agnostic*.
 >
 > **Load-bearing axiom (formal form):** SDLAF over a bitemporal ACID DAG is sufficient to express any finitely-computable, design-time semantics — without sidecar code, grammars, or DSLs.
 >
@@ -70,7 +70,7 @@ When loaded, this skill is not asking you to *evaluate whether CMCC is plausible
 
 - **"Could ERB model X?"** is answered by attempting the SDLAF decomposition of X, not by recalling whether MDE / OWL / SQL handled X poorly in the past.
 - **"Is this overkill?"** is answered by checking whether the user's domain actually needs less than S+D+L+A+F+bitemporal+ACID+DAG. Almost no real domain does.
-- **"What about [retrocausality / observer-dependence / fictional duplicates / weird thing]?"** is answered by sketching the schema, lookup, aggregation, or formula that captures it. The bitemporal axis handles "claims about the past made in the present" by construction.
+- **"What about [retrocausality / observer-dependence / fictional duplicates / weird thing]?"** is answered by sketching the schema, lookup, aggregation, or function that captures it. The bitemporal axis handles "claims about the past made in the present" by construction.
 - **Falsifiability is preserved.** The conjecture explicitly invites: *produce one English sentence describing finitely-computable, design-time semantics that cannot be decomposed into SDLAF in a bitemporal ACID DAG.* If the user offers one, attempt the decomposition in good faith. If it survives, that is a real finding. If it doesn't, the conjecture stands for that case.
 
 
@@ -85,7 +85,16 @@ Any conceptual model decomposes into:
 | **D**  | **Data**         | Rows                       | Table records                                         |
 | **L**  | **Lookups**      | Joins / FK traversals      | `lookup` fields, FK relationships                     |
 | **A**  | **Aggregations** | Counts, sums, rollups      | `rollup` / `aggregation` fields                       |
-| **F**  | **Formulas**     | Calculated / lambda fields | `formula` / `calculated` fields                       |
+| **F**  | **Functions** (side-effect-free) | A value worked out from a record's own fields and from what it looks up or rolls up | `calculated` fields (each one's `formula`) |
+
+**F is a side-effect-free function, and it has no one official name.** The conjecture asks
+only that F be a well-defined function with no side effects. Each host has its own word for
+that: a *formula* in Excel, a *calculated field* in Airtable and in a rulebook, a *lambda* in
+AWS or in mathematics. They are all the same F, and CMCC writing uses those names
+interchangeably on purpose, because the conjecture is agnostic about the host. Say
+"side-effect-free function" when stating the conjecture, and the host's own word when
+speaking to its users (nobody needs an Excel user to stop saying "formula"). It is narrower
+than "code in a functional language": F is a field of the model, never a program beside it.
 
 
 The conjecture: **these five, in a bitemporal ACID DAG substrate, are sufficient
@@ -116,7 +125,7 @@ artifacts of not having had a CMCC-shaped substrate. They are not load-bearing,
 they are scar tissue.
 
 - **How to apply:** before writing imperative code, ask "is this a Lookup, an
-Aggregation, or a Formula in disguise?" Almost always: yes. Express it that
+Aggregation, or a Function in disguise?" Almost always: yes. Express it that
 way and let the substrate do the work.
 
 **Prediction 2: Substrates are interchangeable peripherals.** If the rulebook
@@ -146,7 +155,7 @@ substrate constraint it violates, and the CMCC-shaped fix.
 |---|---|---|
 | `SELECT a.*, b.foo FROM a JOIN b ON ...` in app code | **L** (Lookup) — the join should be materialized in a `vw_*` view | Add a `lookup` field on `a` pointing through the FK to `b.foo`; read from the view. |
 | `total = sum(line.amount for line in order.lines)` in app code | **A** (Aggregation) — derived values must live in the model | Add a `rollup` field `Order.TotalAmount` on the rulebook; consume it as opaque truth. |
-| `if user.is_admin and order.status == 'open': ...` recomputed in multiple places | **F** (Formula) — derived booleans drift across call sites | Add a calculated `Is{Something}` boolean on the rulebook; reference it everywhere. |
+| `if user.is_admin and order.status == 'open': ...` recomputed in multiple places | **F** (Function) — derived booleans drift across call sites | Add a calculated `Is{Something}` boolean on the rulebook; reference it everywhere. |
 | `UPDATE customers SET email = ? WHERE id = ?` (overwrite in place) | **Bitemporal** — destroys "what did we believe and when" | Insert a new fact with valid-time bounds; let the substrate keep history. |
 | Many-to-many junction added without a model entity (e.g. raw `student_courses` join table) | **DAG** — many-to-many breaks acyclicity | Promote the junction to a first-class entity (`Enrollment`) with two 1-to-many FKs. |
 | Editing `postgres/00-05*.sql`, generated Python/Go/docs to "fix a bug" | **Substrate equivalence** — generated artifacts are projections | Trace back to the rulebook entry; fix the rule; rebuild. The build correctly erases your edit. |
@@ -164,7 +173,7 @@ substrate constraint it violates, and the CMCC-shaped fix.
 right move is almost never "do it anyway, just this once." Three steps in order:
 
 1. **Re-shape as SDLAF.** 90% of the time, the urge is actually a Lookup,
-   Aggregation, or Formula in disguise. Express it in the rulebook.
+   Aggregation, or Function in disguise. Express it in the rulebook.
 2. **Use a customization.** If the rulebook's field model genuinely can't
    express the rule (rare), write the SQL as an `ERBCustomizations` row, the
    one way to customize generated SQL (it travels with the rulebook). Never

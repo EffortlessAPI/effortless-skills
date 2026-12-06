@@ -189,7 +189,7 @@ claim, not a methodology pitch:
 
 - **All declaratively-expressible, finitely-computable, design-time semantics
   factor into SDLAF over a bitemporal ACID DAG.** Schema, Data, Lookups,
-  Aggregations, Formulas — in that substrate — are sufficient. No sidecar code,
+  Aggregations, side-effect-free Functions — in that substrate — are sufficient. No sidecar code,
   no DSL, no "drop down to procedural for the hard parts."
 - The substrate constraints (bitemporal, ACID, DAG, no many-to-many) are
   **load-bearing**, not stylistic. Bitemporality absorbs retroactive
