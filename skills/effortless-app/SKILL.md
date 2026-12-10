@@ -126,12 +126,16 @@ browser -> app/ (pages) -> /api/... -> server/ (the project's API) -> Postgres
   columns, a card names what it shows, a picker asks for `Name`; only a
   record page reads the whole row. A screen that fetches a whole table to
   use two columns is a defect, and the one that makes a wide view slow.
-- **Provenance on the derived values.** Every calculated, lookup or
-  aggregation value on the landing pages and the main pages is marked with
-  the explainer (`data-er-dag="Table.Field"`, the rulebook's PascalCase
-  names, plus `data-er-row` = the row's key) so people can hover it for the rule
-  behind it and that row's actual values down to the stored ones. Install the explainer
-  with `effortless-explainer-dag` where the app does not already load it.
+- **Provenance markers on the derived values.** Every calculated, lookup or
+  aggregation value on the landing pages and the main pages is marked
+  (`data-er-dag="Table.Field"`, the rulebook's PascalCase names, plus
+  `data-er-row` = the row's key), always. Whether the explainer reads them is the
+  project's switch, OFF by default (owner, 2026-12-10: its graph was 11 MB on every
+  visit, and a customer app did not need it): on effortlessapi.com it is the
+  Provenance switch in the preview's Status menu (the app's `public/project.json` `provenance`),
+  English unless more languages are picked there. Do not install or load the
+  explainer yourself; a customer who asks where a number comes from is pointed to
+  that switch. Elsewhere, install it with `effortless-explainer-dag` only when asked.
 - **A persona picker.** With more than one persona, the app opens on "Who are
   you?" and each persona then sees only its routes; a switch in the header
   changes persona. This is not sign-in (anyone can pick any persona). Real

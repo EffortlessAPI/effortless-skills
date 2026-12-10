@@ -142,8 +142,10 @@ list such as `-p languages=en,de,ja`; a typo fails the build and lists the valid
 speaks the one the host names, `EffortlessExplainer.init({ lang: "de" })`: the rule sentences, the formula's
 plain reading, every button and title and all of the witness's wording, with Arabic drawn right to left. A
 host that offers a language picker should list `EffortlessExplainer.languages()`. Table and field names,
-descriptions and data are the rulebook's own text and are not translated. A project on effortlessapi.com
-already builds with `languages=all`.
+descriptions and data are the rulebook's own text and are not translated. Every language adds about
+0.65 MB to `embedded-graph.js`, which every visitor loads, so build only the languages the app shows. On
+effortlessapi.com the explainer is OFF by default and English when on (owner, 2026-12-10); a project picks
+it and its languages with the Provenance switch in the preview's Status menu, and a publish builds what that says.
 
 ### Generated output (`rulebook-explainer-dag/`)
 
