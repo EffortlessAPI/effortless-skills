@@ -65,3 +65,6 @@ works in Dev and fails at Publish. `effortless-sql` has the full rule for `ERBCu
    publish or Apply now.
 3. Dev-only settings (`ALLOW_DEV_AUTH`, a simulated user) never reach a stage; the stage's Access is what you intend.
 4. A failed publish on your own SQL: read the statement it names, fix the row, retry; do not work around it by hand.
+5. Nothing runs on a timer: a stage sleeps between visits. Every job on a clock (a sync, a nightly clean-up, a
+   reminder) is a `schedules` entry in `effortless-app.json` calling a server route (`effortless-app`, section 5);
+   a publish refuses a `setInterval` of a minute or more or a scheduler package (node-cron, agenda, ...).

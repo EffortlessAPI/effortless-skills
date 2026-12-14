@@ -8,6 +8,10 @@ release section is an ISO date.
 ## [Unreleased]
 
 ### Changed
+- **Work on a clock is a schedule in `effortless-app.json`, never a timer** (owner, 2026-12-14, when stages stopped
+  being "always on") — `effortless-app` (section 5) and `effortless-go-live` (before every publish): a stage sleeps
+  between visits, so `setInterval` and node-cron never fire; a job is a server route named in `"schedules"` (`every`
+  or `cron` + `tz`), which Effortless calls on time. A publish refuses a timer of a minute or more.
 - **The F of SDLAF is a side-effect-free function, under whatever name its host gives it** (owner, 2026-12-06) —
   `effortless-cmcc` named F "Functions" in its axiom and "Formulas" in its table of the five. It now says Functions
   (side-effect-free) throughout, and says why there is no one official name: a formula in Excel, a calculated field

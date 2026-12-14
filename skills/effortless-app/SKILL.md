@@ -104,6 +104,18 @@ browser -> app/ (pages) -> /api/... -> server/ (the project's API) -> Postgres
   `server/src/routes/`: a webhook, a call to another service with a secret
   key, an email, who may call what. Secrets live there, never in the pages.
 - **Rules never go in the server** any more than in the pages.
+- **Work on a clock is a schedule, never a timer.** A published stage (and
+  the Build Engine) sleeps between visits, so `setInterval`, node-cron and
+  the like never fire there. Write the job as a server route that does the
+  work once and is safe to call twice, and name it in `effortless-app.json`:
+  `"schedules": [{ "every": "15m", "path": "/api/jobs/sync" }, { "cron":
+  "0 9 * * 1-5", "tz": "America/New_York", "path": "/api/jobs/remind" }]`
+  (POST unless `"method": "GET"`; `every` is m/h/d, a minute to a week;
+  `cron` five fields, UTC unless `tz`). Effortless calls it on time and
+  wakes the stage for it; in a stage only that call carries the header
+  `x-effortless-schedule` (the schedule's name). A publish refuses a timer of
+  a minute or more and gives it back to you; a timer that is not work on a
+  clock is marked `// effortless: not-a-schedule`.
 - **A project with no server yet** (an older one, or a repository brought in
   with its own app) calls the rulebook's API directly and keeps running that
   way. Never build a NEW app like that, and never add a server in the middle
