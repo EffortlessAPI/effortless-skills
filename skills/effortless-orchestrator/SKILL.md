@@ -204,6 +204,10 @@ main again and again, main's history tangled, and most publishes failed on merge
   on main, so make them say every change it carries before squashing. When the person says "commit" and the work is
   stable, the commit is not finished until it is squashed into main. Merge commits on the Loops branch itself are
   fine; main stays a straight line (a repository may also refuse merge commits on main by a ruleset).
+- **Better: let the publish do it.** `"publishToMain": true` in the project's `effortless-app.json` makes every
+  successful publish squash-merge the branch's pull request into main and start the branch again from it; nobody has
+  to remember. A failure to merge is written in the publish's log, never fails the release. Suggest it for any project
+  whose owner wants main kept current.
 
 ## Token Discipline (CANONICAL — leaf skills reference this)
 
