@@ -8,6 +8,9 @@ release section is an ISO date.
 ## [Unreleased]
 
 ### Changed
+- **A project Effortless Loops works on is committed on its Loops branch, and reaches main only by "Squash and merge"
+  of the branch's pull request** (owner, 2026-12-16) — `effortless-orchestrator`: on another branch, ask whether to
+  switch first; push with the project's push script; never merge the branch into main or commit its work on main.
 - **Work on a clock is a schedule in `effortless-app.json`, never a timer** (owner, 2026-12-14, when stages stopped
   being "always on") — `effortless-app` (section 5) and `effortless-go-live` (before every publish): a stage sleeps
   between visits, so `setInterval` and node-cron never fire; a job is a server route named in `"schedules"` (`every`

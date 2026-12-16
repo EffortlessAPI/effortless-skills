@@ -181,6 +181,30 @@ without explicit override:
    (`optimize_reads`, on by default) and has an opt-in cache, `-p memo_fields=Table.Field`, OFF by
    default and added only on request. Details: `effortless-diagnostics`, "Slow views".
 
+## Committing in a project Effortless Loops works on (owner, 2026-12-16)
+
+A project that Effortless Loops (or effortlessapi.com) works on has a branch of its own on GitHub,
+`effortless-loops-<slug>`. On the person's own machine, **every commit of that project's work goes on that
+branch, and reaches main only as ONE squashed commit through the branch's pull request.** The person working on
+main while Loops worked on its branch meant two writers fighting over one line of work: the branch was merged into
+main again and again, main's history tangled, and most publishes failed on merge conflicts.
+
+- **Before committing, look at the branch** (`git rev-parse --abbrev-ref HEAD`, and `git ls-remote --heads origin
+  'effortless-loops-*'` for whether the project has one). If the project has a Loops branch and the checkout is on
+  another branch (main above all), **ask the person whether to switch to it first**; never commit the project's
+  work on main. A project with no Loops branch is committed as the repo says (often straight to main).
+- **Commit only your own files, by name** (`git commit -- <paths>`): Loops and other sessions write in the same
+  folder.
+- **Push the branch with the project's own push script when it has one** (e.g. `tools/push-with-loops.sh`: it takes
+  main in, takes the engine's rulebook commits in, carries local commits onto a branch restarted after a squash,
+  and keeps the branch's one pull request into main open). Otherwise push the branch after merging main into it.
+  Never force-push it.
+- **Main gets the work only by "Squash and merge" of that pull request** (`gh pr merge <n> --squash`): never a merge
+  commit, never a push or fast-forward of the branch to main. Its title and description become the commit message
+  on main, so make them say every change it carries before squashing. When the person says "commit" and the work is
+  stable, the commit is not finished until it is squashed into main. Merge commits on the Loops branch itself are
+  fine; main stays a straight line (a repository may also refuse merge commits on main by a ruleset).
+
 ## Token Discipline (CANONICAL — leaf skills reference this)
 
 This is the canonical statement for the entire ERB skill suite.
